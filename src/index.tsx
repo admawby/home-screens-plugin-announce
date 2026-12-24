@@ -208,7 +208,7 @@ export default function Announce({ config, style }: PluginComponentProps) {
       {names.length > 0 ? (
         <div style={{ display: 'flex', gap: '0.9em', flex: 1, minHeight: 0 }}>
           <div style={{ ...column, flex: '0 1 34%' }}>
-            <div style={columnLabel}>To</div>
+            <div style={columnLabel}>To <span style={{ textTransform: 'none', letterSpacing: 0 }}>(optional)</span></div>
             {names.map((n) => {
               const on = picked.includes(n);
               return (
