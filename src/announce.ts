@@ -44,6 +44,24 @@ export function parsePresets(v: unknown): string[] {
   return v.split('\n').map((s) => s.trim()).filter(Boolean);
 }
 
+/** "Johnny, please come downstairs" / "Johnny and Sarah, ..." / "A, B and C, ...".
+ *  With no names the message goes out unchanged, to whoever can hear it. */
+export function addressMessage(names: string[], message: string): string {
+  const text = message.trim();
+  if (names.length === 0 || !text) return text;
+  const who = names.length === 1
+    ? names[0]
+    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return `${who}, ${lowerFirst(text)}`;
+}
+
+/** "Dinner is ready" -> "dinner is ready", but leaves "I'm", "TV", "OK" alone. */
+function lowerFirst(text: string): string {
+  const word = text.split(/\s/, 1)[0];
+  if (word.length < 2 || word.slice(1) !== word.slice(1).toLowerCase() || !/[a-z]/.test(word[1])) return text;
+  return text[0].toLowerCase() + text.slice(1);
+}
+
 /** Returns the call to make, or an error string describing what's missing. */
 export function buildServiceCall(cfg: AnnounceConfig, message: string): ServiceCall | string {
   const text = message.trim();

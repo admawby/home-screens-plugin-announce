@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildServiceCall, parsePresets, readConfig, splitList } from './announce';
+import { addressMessage, buildServiceCall, parsePresets, readConfig, splitList } from './announce';
 
 describe('buildServiceCall', () => {
   it('runs the script with the message as a variable', () => {
@@ -36,5 +36,27 @@ describe('list parsing', () => {
   it('splits presets by line and speakers by comma or line', () => {
     expect(parsePresets('a\n\n b \n')).toEqual(['a', 'b']);
     expect(splitList('x, y\nz,')).toEqual(['x', 'y', 'z']);
+  });
+});
+
+describe('addressMessage', () => {
+  it('leaves the message alone with no names', () => {
+    expect(addressMessage([], '  Please come downstairs ')).toBe('Please come downstairs');
+  });
+
+  it('puts the selected names in front', () => {
+    expect(addressMessage(['Johnny'], 'Come downstairs')).toBe('Johnny, come downstairs');
+    expect(addressMessage(['Johnny', 'Sarah'], 'Dinner is ready!')).toBe('Johnny and Sarah, dinner is ready!');
+    expect(addressMessage(['A', 'B', 'C'], 'hi')).toBe('A, B and C, hi');
+  });
+
+  it('keeps capitals that matter', () => {
+    expect(addressMessage(['Johnny'], "I'm leaving")).toBe("Johnny, I'm leaving");
+    expect(addressMessage(['Johnny'], 'TV off now')).toBe('Johnny, TV off now');
+    expect(addressMessage(['Johnny'], 'I need you')).toBe('Johnny, I need you');
+  });
+
+  it('does nothing to an empty message', () => {
+    expect(addressMessage(['Johnny'], '  ')).toBe('');
   });
 });

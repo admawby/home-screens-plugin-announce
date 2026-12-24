@@ -1,8 +1,8 @@
 {
   "id": "ha-announce",
   "name": "Announce",
-  "version": "1.0.1",
-  "description": "Type a message on the display and have Home Assistant speak it on your speakers. Runs a script you choose (passing the message) or calls tts.speak directly, with one-tap preset messages.",
+  "version": "1.1.0",
+  "description": "Type a message on the display and have Home Assistant speak it on your speakers. Runs a script you choose (passing the message) or calls tts.speak directly, with one-tap preset messages and optional names to address them to.",
   "author": "admawby",
   "license": "MIT",
   "minAppVersion": "1.8.0",
@@ -18,6 +18,7 @@
     "ttsEntity": "tts.google_en_com",
     "mediaPlayers": "",
     "presets": "Dinner is ready!\nTime to leave in 5 minutes\nPlease come downstairs",
+    "names": "",
     "placeholder": "Type an announcement…",
     "showInput": true,
     "clearAfterSend": true
@@ -45,7 +46,14 @@
       "presets": {
         "type": "string",
         "title": "Preset messages",
-        "description": "One per line. Each becomes a button that announces it straight away.",
+        "description": "One per line. Each becomes a button that announces it straight away (to the picked names, if any).",
+        "ui:widget": "textarea",
+        "ui:group": "Content"
+      },
+      "names": {
+        "type": "string",
+        "title": "Names",
+        "description": "One per line. Adds a column of names beside the messages: tap a name (or several), then a message, to say \"Johnny, come downstairs\". Picking no name speaks the message to everyone. A picked name also applies to typed messages.",
         "ui:widget": "textarea",
         "ui:group": "Content"
       },

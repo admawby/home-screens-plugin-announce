@@ -17,7 +17,12 @@ The Home Assistant plugin's buttons can only send fixed data, so they can't take
 4. Add the **Announce** module to a screen and set it up:
    - which script or TTS entity to use
    - your preset messages, one per line
+   - optionally, names, one per line (see below)
    - whether to show the text box
+
+### Names
+
+If you list names, the presets turn into two columns: names on the left, messages on the right. Tap a name, then a message, and it says "Johnny, come downstairs". Tap several names for "Johnny and Sarah, dinner is ready!". If you tap a message without picking a name, it's spoken as written, to everyone who can hear it. A picked name also goes in front of a typed message. Names clear after each announcement, or after 30 seconds if no message follows.
 
 The plugin needs the `localNetwork` permission so the hub's proxy can reach a Home Assistant on your LAN.
 

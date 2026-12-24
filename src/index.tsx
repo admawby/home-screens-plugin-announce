@@ -2,7 +2,7 @@ import React from 'react';
 import type { PluginComponentProps } from './hs-plugin';
 import { hostFrameStyle, colorWithAlpha } from './host-style';
 import {
-  buildServiceCall, parsePresets, readConfig, resolveHaUrl, sendAnnouncement,
+  addressMessage, buildServiceCall, parsePresets, readConfig, resolveHaUrl, sendAnnouncement,
 } from './announce';
 
 type Status =
@@ -13,19 +13,39 @@ type Status =
 
 /** How long the "Announced" / error line stays before clearing. */
 const STATUS_MS = 4000;
+/** A picked name is forgotten if no message follows within this time. */
+const NAME_HOLD_MS = 30000;
 
 export default function Announce({ config, style }: PluginComponentProps) {
   const title = typeof config.title === 'string' ? config.title : 'Announce';
   const presets = parsePresets(config.presets);
+  const names = parsePresets(config.names);
   const showInput = config.showInput !== false;
   const clearAfterSend = config.clearAfterSend !== false;
   const placeholder = (config.placeholder as string) || 'Type an announcement…';
 
   const [text, setText] = React.useState('');
   const [status, setStatus] = React.useState<Status>({ kind: 'idle' });
+  const [picked, setPicked] = React.useState<string[]>([]);
   const clearTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const nameTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  React.useEffect(() => () => clearTimeout(clearTimer.current), []);
+  React.useEffect(() => () => {
+    clearTimeout(clearTimer.current);
+    clearTimeout(nameTimer.current);
+  }, []);
+
+  // Names in the order they're listed in the settings, not the order they were tapped.
+  const pickedNames = names.filter((n) => picked.includes(n));
+
+  const togglePicked = (name: string) => {
+    clearTimeout(nameTimer.current);
+    setPicked((prev) => {
+      const next = prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name];
+      if (next.length > 0) nameTimer.current = setTimeout(() => setPicked([]), NAME_HOLD_MS);
+      return next;
+    });
+  };
 
   const fg = style.textColor || '#ffffff';
   const tint = (a: number) => colorWithAlpha(fg, a) ?? `rgba(255,255,255,${a})`;
@@ -39,8 +59,9 @@ export default function Announce({ config, style }: PluginComponentProps) {
     }
   };
 
-  const announce = async (message: string, fromInput: boolean) => {
+  const announce = async (raw: string, fromInput: boolean) => {
     if (busy) return;
+    const message = addressMessage(pickedNames, raw);
     const call = buildServiceCall(readConfig(config), message);
     if (typeof call === 'string') { showStatus({ kind: 'error', message: call }); return; }
     const haUrl = resolveHaUrl();
@@ -48,11 +69,13 @@ export default function Announce({ config, style }: PluginComponentProps) {
       showStatus({ kind: 'error', message: 'Set the Home Assistant URL in plugin settings' });
       return;
     }
-    showStatus({ kind: 'sending', message: message.trim() });
+    showStatus({ kind: 'sending', message });
     try {
       await sendAnnouncement(haUrl, call);
-      showStatus({ kind: 'sent', message: message.trim() });
+      showStatus({ kind: 'sent', message });
       if (fromInput && clearAfterSend) setText('');
+      clearTimeout(nameTimer.current);
+      setPicked([]);
     } catch (err) {
       showStatus({ kind: 'error', message: err instanceof Error ? err.message : 'Failed to send' });
     }
@@ -70,6 +93,35 @@ export default function Announce({ config, style }: PluginComponentProps) {
     textAlign: 'left',
     opacity: busy ? 0.6 : 1,
   };
+
+  const pickedPill: React.CSSProperties = {
+    ...pill,
+    color: '#fff',
+    background: '#2563eb',
+    border: '1px solid #2563eb',
+    fontWeight: 600,
+  };
+
+  const columnLabel: React.CSSProperties = {
+    fontSize: '0.75em',
+    textTransform: 'uppercase',
+    letterSpacing: '0.06em',
+    opacity: 0.6,
+  };
+
+  const column: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5em',
+    overflowY: 'auto',
+    minHeight: 0,
+  };
+
+  const presetButtons = presets.map((p) => (
+    <button key={p} type="button" style={pill} disabled={busy} onClick={() => void announce(p, false)}>
+      {p}
+    </button>
+  ));
 
   const statusLine = status.kind === 'idle' ? null : (
     <div
@@ -153,13 +205,36 @@ export default function Announce({ config, style }: PluginComponentProps) {
         </form>
       )}
 
-      {presets.length > 0 && (
+      {names.length > 0 ? (
+        <div style={{ display: 'flex', gap: '0.9em', flex: 1, minHeight: 0 }}>
+          <div style={{ ...column, flex: '0 1 34%' }}>
+            <div style={columnLabel}>To</div>
+            {names.map((n) => {
+              const on = picked.includes(n);
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={on}
+                  style={on ? pickedPill : pill}
+                  disabled={busy}
+                  onClick={() => togglePicked(n)}
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+          {presets.length > 0 && (
+            <div style={{ ...column, flex: 1, borderLeft: `1px solid ${tint(0.15)}`, paddingLeft: '0.9em' }}>
+              <div style={columnLabel}>Message</div>
+              {presetButtons}
+            </div>
+          )}
+        </div>
+      ) : presets.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5em', overflowY: 'auto', minHeight: 0 }}>
-          {presets.map((p) => (
-            <button key={p} type="button" style={pill} disabled={busy} onClick={() => void announce(p, false)}>
-              {p}
-            </button>
-          ))}
+          {presetButtons}
         </div>
       )}
 
