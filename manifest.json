@@ -18,7 +18,7 @@
     "ttsEntity": "tts.google_en_com",
     "mediaPlayers": "",
     "presets": "Dinner is ready!\nTime to leave in 5 minutes\nPlease come downstairs",
-    "names": "",
+    "names": "Johnny\nSarah\nMom\nDad",
     "placeholder": "Type an announcement…",
     "showInput": true,
     "clearAfterSend": true
